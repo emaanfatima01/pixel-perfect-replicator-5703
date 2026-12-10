@@ -6,6 +6,7 @@ import { GraduationCap, Home } from "lucide-react";
 import authSide from "@/assets/auth-side.jpg";
 import { supabase } from "@/integrations/supabase/client";
 import { friendly } from "@/lib/auth-errors";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -199,7 +200,7 @@ function AuthPage() {
                         </button>
                       )}
                     </div>
-                    <Input id="password" name="password" type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
+                    <PasswordInput id="password" name="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} />
                     {err("password")}
                   </div>
                 )}

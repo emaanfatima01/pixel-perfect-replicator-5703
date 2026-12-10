@@ -2,8 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
@@ -58,8 +58,8 @@ function ResetPassword() {
           <p className="mt-3 text-sm text-muted-foreground">Checking your reset link… If nothing happens, request a new link from the sign-in page.</p>
         ) : (
           <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
-            <div className="space-y-1.5"><Label htmlFor="password">New password</Label><Input id="password" name="password" type="password" autoComplete="new-password" /></div>
-            <div className="space-y-1.5"><Label htmlFor="confirm">Confirm password</Label><Input id="confirm" name="confirm" type="password" autoComplete="new-password" /></div>
+            <div className="space-y-1.5"><Label htmlFor="password">New password</Label><PasswordInput id="password" name="password" autoComplete="new-password" /></div>
+            <div className="space-y-1.5"><Label htmlFor="confirm">Confirm password</Label><PasswordInput id="confirm" name="confirm" autoComplete="new-password" /></div>
             {error && <p className="text-xs text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={busy}>{busy ? "Saving…" : "Update password"}</Button>
           </form>

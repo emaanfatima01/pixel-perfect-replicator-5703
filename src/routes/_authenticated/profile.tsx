@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,8 +57,8 @@ function ProfilePage() {
       <div className="space-y-4 rounded-2xl border bg-card p-6 shadow-soft">
         <h2 className="text-lg font-semibold">Change password</h2>
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5"><Label>Current password</Label><Input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></div>
-          <div className="space-y-1.5"><Label>New password</Label><Input type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label>Current password</Label><PasswordInput value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label>New password</Label><PasswordInput value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></div>
         </div>
         <div className="flex justify-end"><Button variant="outline" onClick={changePassword}>Update password</Button></div>
       </div>
