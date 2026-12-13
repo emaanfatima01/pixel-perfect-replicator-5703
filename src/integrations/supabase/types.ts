@@ -22,6 +22,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           body?: string
@@ -56,6 +57,7 @@ export type Database = {
           milestone_id: string | null
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -114,6 +116,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deliverable_path?: string | null
@@ -163,6 +166,7 @@ export type Database = {
           id: string
           reg_number: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string | null
@@ -203,6 +207,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           completed_at?: string | null
@@ -262,12 +267,32 @@ export type Database = {
           },
         ]
       }
+      supervisor_email_allowlist: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -294,7 +319,7 @@ export type Database = {
         Returns: boolean
       }
       list_supervisors: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           department: string
           full_name: string
