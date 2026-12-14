@@ -15,7 +15,11 @@ export function useMe() {
         supabase.from("user_roles").select("role").eq("user_id", u.user.id),
       ]);
       const list = (roles ?? []).map((r) => r.role);
-      const role: Role = list.includes("admin") ? "admin" : list.includes("supervisor") ? "supervisor" : "student";
+      const { data: authorizedSupervisor } = await supabase.rpc("has_role", {
+        _user_id: u.user.id,
+        _role: "supervisor",
+      });
+      const role: Role = list.includes("admin") ? "admin" : authorizedSupervisor ? "supervisor" : "student";
       return { id: u.user.id, email: u.user.email ?? "", profile, role };
     },
   });

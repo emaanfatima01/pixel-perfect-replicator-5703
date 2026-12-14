@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — FYPMS" },
-      { name: "description", content: "Sign in or create a student or supervisor account on FYPMS." },
+      { name: "description", content: "Sign in or create a student account on FYPMS." },
       { property: "og:title", content: "Sign in — FYPMS" },
       { property: "og:description", content: "Access your final year project workspace." },
       { property: "og:type", content: "website" },
@@ -30,7 +30,6 @@ const signUpSchema = z.object({
   full_name: z.string().trim().min(2, "Enter your full name").max(100),
   email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["student", "supervisor"]),
   department: z.string().trim().max(100).optional(),
   reg_number: z.string().trim().max(40).optional(),
 });
@@ -45,7 +44,6 @@ type Mode = "signin" | "signup" | "forgot";
 function AuthPage() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("signin");
-  const [role, setRole] = useState<"student" | "supervisor">("student");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
@@ -82,7 +80,7 @@ function AuthPage() {
         toast.success("Signed in successfully");
         navigate({ to: await homeFor(data.user.id) });
       } else {
-        const parsed = signUpSchema.safeParse({ ...fd, email, role });
+        const parsed = signUpSchema.safeParse({ ...fd, email });
         if (!parsed.success) {
           const errs: Record<string, string> = {};
           parsed.error.issues.forEach((i) => (errs[String(i.path[0])] = i.message));
@@ -155,17 +153,11 @@ function AuthPage() {
                 {mode === "signin" ? "Welcome back" : mode === "signup" ? "Create account" : "Reset password"}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {mode === "signin" ? "Sign in to your project workspace." : mode === "signup" ? "Join as a student or supervisor." : "Enter your email and we'll send you a reset link."}
+                {mode === "signin" ? "Sign in to your project workspace." : mode === "signup" ? "Create a student account. Supervisor access is assigned by the Coordinator to approved Gmail addresses." : "Enter your email and we'll send you a reset link."}
               </p>
               <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
                 {mode === "signup" && (
                   <>
-                    <Tabs value={role} onValueChange={(v) => setRole(v as typeof role)}>
-                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="student">Student</TabsTrigger>
-                        <TabsTrigger value="supervisor">Supervisor</TabsTrigger>
-                      </TabsList>
-                    </Tabs>
                     <div className="space-y-1.5">
                       <Label htmlFor="full_name">Full name</Label>
                       <Input id="full_name" name="full_name" />
@@ -176,12 +168,10 @@ function AuthPage() {
                         <Label htmlFor="department">Department</Label>
                         <Input id="department" name="department" placeholder="BS IT" />
                       </div>
-                      {role === "student" && (
-                        <div className="space-y-1.5">
-                          <Label htmlFor="reg_number">Reg. number</Label>
-                          <Input id="reg_number" name="reg_number" />
-                        </div>
-                      )}
+                      <div className="space-y-1.5">
+                        <Label htmlFor="reg_number">Reg. number</Label>
+                        <Input id="reg_number" name="reg_number" />
+                      </div>
                     </div>
                   </>
                 )}

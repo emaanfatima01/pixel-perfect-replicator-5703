@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Mail, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { useProjects, useAnnouncements } from "@/lib/queries";
 import { fmtDate, type Role } from "@/lib/fyp";
+import { isSupervisorGmailAddress, normalizeSupervisorEmail } from "@/lib/supervisor-access";
 import { StatCard } from "@/components/StatusBadge";
 import { Panel, Empty } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
@@ -28,25 +29,69 @@ function AdminPage() {
     enabled: me?.role === "admin",
     queryKey: ["admin-users"],
     queryFn: async () => {
-      const [{ data: profiles }, { data: roles }] = await Promise.all([
+      const [{ data: profiles }, { data: roles }, { data: supervisors }] = await Promise.all([
         supabase.from("profiles").select("*").order("created_at"),
         supabase.from("user_roles").select("user_id, role"),
+        supabase.rpc("list_supervisors"),
       ]);
-      return (profiles ?? []).map((p) => ({ ...p, role: (roles ?? []).find((r) => r.user_id === p.id)?.role ?? ("student" as Role) }));
+      return (profiles ?? []).map((p) => ({
+        ...p,
+        role: (roles ?? []).some((r) => r.user_id === p.id && r.role === "admin")
+          ? "admin" as Role
+          : (supervisors ?? []).some((s) => s.id === p.id)
+            ? "supervisor" as Role
+            : "student" as Role,
+      }));
+    },
+  });
+  const { data: supervisorEmails = [] } = useQuery({
+    enabled: me?.role === "admin",
+    queryKey: ["supervisor-email-allowlist"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("supervisor_email_allowlist").select("email").order("email");
+      if (error) throw error;
+      return (data ?? []).map((row) => row.email);
     },
   });
   const [ann, setAnn] = useState({ title: "", body: "" });
   const [q, setQ] = useState("");
+  const [supervisorEmail, setSupervisorEmail] = useState("");
+  const [savingSupervisorEmail, setSavingSupervisorEmail] = useState(false);
 
   if (me && me.role !== "admin") return <Empty text="Coordinators only." />;
 
   async function setRole(userId: string, role: Role) {
     if (userId === me!.id) return void toast.error("You can't change your own role");
+    const target = users.find((user) => user.id === userId);
+    if (!target || target.role === "admin") return void toast.error("Coordinator accounts are protected");
+    if (role === "supervisor") return void toast.error("Authorize a Gmail address below to grant Supervisor access");
     const del = await supabase.from("user_roles").delete().eq("user_id", userId);
     if (del.error) return void toast.error(del.error.message);
     const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
     if (error) return void toast.error(error.message);
     toast.success("Role updated");
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+  }
+
+  async function addSupervisorEmail() {
+    const email = normalizeSupervisorEmail(supervisorEmail);
+    if (!isSupervisorGmailAddress(email)) return void toast.error("Enter a valid Gmail address ending in @gmail.com");
+    if (supervisorEmails.length >= 2) return void toast.error("Only two Supervisor Gmail addresses can be authorized");
+    setSavingSupervisorEmail(true);
+    const { error } = await supabase.from("supervisor_email_allowlist").insert({ email });
+    setSavingSupervisorEmail(false);
+    if (error) return void toast.error(error.message.includes("duplicate key") ? "This Gmail address is already authorized" : error.message);
+    setSupervisorEmail("");
+    toast.success("Supervisor Gmail address authorized");
+    qc.invalidateQueries({ queryKey: ["supervisor-email-allowlist"] });
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+  }
+
+  async function removeSupervisorEmail(email: string) {
+    const { error } = await supabase.from("supervisor_email_allowlist").delete().eq("email", email);
+    if (error) return void toast.error(error.message);
+    toast.success("Supervisor authorization removed");
+    qc.invalidateQueries({ queryKey: ["supervisor-email-allowlist"] });
     qc.invalidateQueries({ queryKey: ["admin-users"] });
   }
 
@@ -98,11 +143,10 @@ function AdminPage() {
                   <td>{u.department ?? "—"}</td>
                   <td>{fmtDate(u.created_at)}</td>
                   <td>
-                    <Select value={u.role} onValueChange={(v) => setRole(u.id, v as Role)} disabled={u.id === me?.id}>
+                    <Select value={u.role} onValueChange={(v) => setRole(u.id, v as Role)} disabled={u.role === "admin"}>
                       <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="supervisor">Supervisor</SelectItem>
                         <SelectItem value="admin">Coordinator</SelectItem>
                       </SelectContent>
                     </Select>
@@ -112,6 +156,38 @@ function AdminPage() {
             </tbody>
           </table>
         </div>
+      </Panel>
+
+      <Panel title="Authorized Supervisor Gmail addresses">
+        <p className="mb-4 text-sm text-muted-foreground">
+          Add up to two Gmail addresses. A matching account receives Supervisor access only after its email is verified.
+        </p>
+        <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void addSupervisorEmail(); }}>
+          <Input
+            type="email"
+            value={supervisorEmail}
+            onChange={(event) => setSupervisorEmail(event.target.value)}
+            placeholder="name@gmail.com"
+            aria-label="Authorized Supervisor Gmail address"
+            disabled={supervisorEmails.length >= 2 || savingSupervisorEmail}
+            className="min-w-0 flex-1"
+          />
+          <Button type="submit" disabled={supervisorEmails.length >= 2 || savingSupervisorEmail || !supervisorEmail.trim()}>
+            <Mail className="mr-2 h-4 w-4" /> Add address
+          </Button>
+        </form>
+        {supervisorEmails.length === 0 ? <Empty text="No Supervisor Gmail addresses authorized yet." /> : (
+          <ul className="mt-4 divide-y">
+            {supervisorEmails.map((email) => (
+              <li key={email} className="flex items-center justify-between gap-3 py-3">
+                <span className="break-all text-sm">{email}</span>
+                <Button size="icon" variant="ghost" onClick={() => void removeSupervisorEmail(email)} aria-label={`Remove ${email}`}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel title="Supervisor assignment">

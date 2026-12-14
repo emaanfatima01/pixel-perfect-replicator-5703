@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
 });
 
 const faqs = [
-  { q: "Who can create an account?", a: "Students and supervisors can sign up themselves. Coordinator access is granted by an existing coordinator." },
+  { q: "Who can create an account?", a: "Students can sign up. Supervisor access is limited to two Gmail addresses approved by the Coordinator. Coordinator access is granted by an existing coordinator." },
   { q: "Can I edit my proposal after submitting?", a: "Yes, until it is approved. If your supervisor requests a revision, you can update and resubmit it." },
   { q: "What files can I upload?", a: "PDF and Word documents up to 20 MB, for proposals and milestone deliverables." },
   { q: "How is my progress calculated?", a: "Each milestone has a progress value; the project progress is the average across all milestones." },
